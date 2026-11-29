@@ -1,0 +1,5 @@
+{
+  "deliver": {
+    "base": "release/next"
+  }
+}
