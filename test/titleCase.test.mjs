@@ -29,3 +29,7 @@ test('a non-ASCII first letter is upper-cased', () => {
 test('empty text gives an empty string', () => {
   assert.equal(titleCase(''), '');
 });
+
+test('two spaces in a row stay two spaces', () => {
+  assert.equal(titleCase('hello  wORLD'), 'Hello  World');
+});
