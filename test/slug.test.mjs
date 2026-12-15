@@ -36,3 +36,25 @@ test('empty text gives an empty slug', () => {
 test('text without letters or digits gives an empty slug', () => {
   assert.equal(slug('!!! ???'), '');
 });
+
+test('the default separator is a dash', () => {
+  assert.equal(slug('Hello World'), 'hello-world');
+});
+
+test('joins words with the given separator', () => {
+  assert.equal(slug('Hello World', '_'), 'hello_world');
+});
+
+test('a run of other characters becomes one given separator', () => {
+  assert.equal(slug('a   --  b', '_'), 'a_b');
+});
+
+test('trims the given separator at both ends', () => {
+  assert.equal(slug('  !Hi!  ', '_'), 'hi');
+  assert.equal(slug('__Hi__', '_'), 'hi');
+});
+
+test('a separator with regex characters is taken literally', () => {
+  assert.equal(slug('Hello World', '.'), 'hello.world');
+  assert.equal(slug('.Hi.', '.'), 'hi');
+});
