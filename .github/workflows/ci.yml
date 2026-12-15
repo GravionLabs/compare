@@ -20,3 +20,24 @@ jobs:
           node-version: 24
       - run: npm test
       - run: node .github/contract.mjs
+
+  # Trial of GravionLabs/skills#1772: a red check on demand. Red at the first run of a pull request whose issue
+  # carries the label `trial:red-once`; green after a new commit that adds the line the log names.
+  trial-red-once:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: red once for an issue labelled trial:red-once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
+        run: node .github/trial-red-once.mjs
