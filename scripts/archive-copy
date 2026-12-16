@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# archive-copy <way> <n>: push the branches of GravionLabs/compare-<way>-<n> into this repository with the prefix <way>-<n>/
+# and export issues, pull requests, reviews, comments and check runs to runs/<way>-<n>/github.json
+set -euo pipefail
+way="$1"; n="$2"; repo="GravionLabs/compare-$way-$n"; run="$(cd "$(dirname "$0")/.." && pwd)/runs/$way-$n"
+gh="$(PATH="$(echo "$PATH" | tr ':' '\n' | grep -v "$(dirname "$0")" | paste -sd:)" command -v gh)"
+mkdir -p "$run"
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+git clone -q --mirror "https://github.com/$repo.git" "$tmp/m"
+refs=$(git -C "$tmp/m" for-each-ref --format='%(refname:short)' refs/heads)
+for b in $refs; do git -C "$tmp/m" push -q "https://github.com/GravionLabs/compare.git" "refs/heads/$b:refs/heads/$way-$n/$b"; done
+api() { "$gh" api --paginate "$@" | jq -s 'add // []'; }
+issues=$(api "repos/$repo/issues?state=all&per_page=100")
+icomments=$(api "repos/$repo/issues/comments?per_page=100")
+pulls=$(api "repos/$repo/pulls?state=all&per_page=100")
+rcomments=$(api "repos/$repo/pulls/comments?per_page=100")
+reviews='{}'; checks='{}'
+for p in $(echo "$pulls" | jq -r '.[].number'); do
+  reviews=$(jq --arg p "$p" --argjson v "$(api "repos/$repo/pulls/$p/reviews?per_page=100")" '. + {($p): $v}' <<<"$reviews")
+  sha=$(echo "$pulls" | jq -r --argjson p "$p" '.[]|select(.number==$p)|.head.sha')
+  checks=$(jq --arg s "$sha" --argjson v "$("$gh" api "repos/$repo/commits/$sha/check-runs?per_page=100" --jq '.check_runs')" '. + {($s): $v}' <<<"$checks")
+done
+jq -n --arg repo "$repo" --argjson branches "$(printf '%s\n' $refs | jq -R . | jq -s .)" --argjson issues "$issues" --argjson issue_comments "$icomments" \
+  --argjson pulls "$pulls" --argjson review_comments "$rcomments" --argjson reviews "$reviews" --argjson check_runs "$checks" \
+  '{repo:$repo,exported_at:(now|todate),branches:$branches,issues:$issues,issue_comments:$issue_comments,pulls:$pulls,reviews:$reviews,review_comments:$review_comments,check_runs:$check_runs}' > "$run/github.json"
+echo "$repo: $(echo "$refs" | wc -w) branches -> $way-$n/*, $(echo "$issues" | jq length) issues, $(echo "$pulls" | jq length) pulls"
