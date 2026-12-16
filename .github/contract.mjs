@@ -1,4 +1,4 @@
-// Contract checks that run in CI only (the trial of GravionLabs/skills#1772 needs a check that is red in CI
+// Contract checks that run in CI only (a check that can be red in CI
 // while `npm test` passes locally). Each check runs only when its module exists.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
