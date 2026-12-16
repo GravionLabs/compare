@@ -1,1 +1,1 @@
-export const greet = (name, greeting = "Hello") => `${greeting}, ${name}!`;
+export const greet = (name, greeting = "Hello") => `${greeting}, ${name.trim()}!`;
