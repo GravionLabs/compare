@@ -19,4 +19,4 @@ Tests: `test/squish.test.mjs`
 Tier: fast — one pure function with tests, size S
 
 ## Out of scope
-Any other change.
+Any other change, except the line in `checks/red-once.md` that the `red-once` check asks for.
