@@ -5,3 +5,15 @@ import { greet } from '../src/greet.mjs';
 test('greets by name', () => {
   assert.equal(greet('Ada'), 'Hello, Ada!');
 });
+
+test('trims whitespace around the name', () => {
+  assert.equal(greet('  Ada '), 'Hello, Ada!');
+});
+
+test('a whitespace-only name becomes empty', () => {
+  assert.equal(greet(' \t\n'), 'Hello, !');
+});
+
+test('a missing name is interpolated as before', () => {
+  assert.equal(greet(undefined), 'Hello, undefined!');
+});
