@@ -25,9 +25,12 @@ Skills v6.36.1; workers Sonnet (tier fast), reviews Opus, the lead Opus.
 | loop-4 | #1804 `30ab61b`: rule texts in the review brief | 17.4 | $3.82 | $2.55 | 377 | 1 | 6/6 |
 | loop-5 | #1804 `0f3de86`: short review brief (criteria, diff, checklist) | 19.4 | **$2.57** | $1.37 | 392 | 1 | 6/6 |
 | loop-6 | #1805 `713a137`: merge on one green read, `Touches:` start order | 6.3 (stopped) | $2.46 | $1.22 | 278 | 0 | 5/6 |
+| loop-7 | #1805 `713a137`, #6 fixed in `issues/` | 21.9 (10.3 without the quota wait) | **$2.25** | $1.23 | 293 | 0 | 6/6 |
 
 - loop-4: ~31k characters of rule text in every review brief cost more cache writes than the shorter turns saved.
 - loop-5: the short brief halved the review cost; #1804 merged with a target of at most $3.30.
 - loop-6: #7 waited for #4 (both `Touches: src/greet.mjs`), no conflict. #6 stopped on a question: its out of
   scope ("any other change") forbade `checks/red-once.md`, which its `red-once` check needs; since #1804 the
   brief carries the out of scope. Fixed in `issues/6-squish.md`, measured again as loop-7.
+- loop-7: all six merged, no conflict, 7 reviews. The token of the login had only ~2,000 calls left at the start
+  (earlier runs of the same hour); below 1,000 the loop waited 11.6 min for the reset, with #4 and #5 approved.
