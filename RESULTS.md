@@ -26,6 +26,7 @@ Skills v6.36.1; workers Sonnet (tier fast), reviews Opus, the lead Opus.
 | loop-5 | #1804 `0f3de86`: short review brief (criteria, diff, checklist) | 19.4 | **$2.57** | $1.37 | 392 | 1 | 6/6 |
 | loop-6 | #1805 `713a137`: merge on one green read, `Touches:` start order | 6.3 (stopped) | $2.46 | $1.22 | 278 | 0 | 5/6 |
 | loop-7 | #1805 `713a137`, #6 fixed in `issues/` | 21.9 (10.3 without the quota wait) | **$2.25** | $1.23 | 293 | 0 | 6/6 |
+| loop-8 | #1805 `713a137`, control run, used instead of loop-7 | 17.2 (13.4 without the quota wait) | **$2.27** | $1.22 | 309 | 0 | 6/6 |
 
 - loop-4: ~31k characters of rule text in every review brief cost more cache writes than the shorter turns saved.
 - loop-5: the short brief halved the review cost; #1804 merged with a target of at most $3.30.
@@ -34,3 +35,7 @@ Skills v6.36.1; workers Sonnet (tier fast), reviews Opus, the lead Opus.
   brief carries the out of scope. Fixed in `issues/6-squish.md`, measured again as loop-7.
 - loop-7: all six merged, no conflict, 7 reviews. The token of the login had only ~2,000 calls left at the start
   (earlier runs of the same hour); below 1,000 the loop waited 11.6 min for the reset, with #4 and #5 approved.
+- loop-8: control run at a nearly full quota of the login (4,922 left at the start). Again all six merged, no
+  conflict, 7 reviews. The loop still waited 3.8 min: it saw 994 calls left with a reset at 18:35:57 UTC, while
+  the login's core quota had 3,534 left (reset 19:14 UTC). The loop takes the quota from any answer's
+  `x-ratelimit-*` headers; which answer reported 994 is still open.

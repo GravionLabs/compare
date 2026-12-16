@@ -27,9 +27,9 @@ Three ways to deliver the same six small issues of a test repository, from `read
 | new loop, before #1806 | 16.7 min | $3.62 | 377 |
 | lead in poimen | 10.5 min | $5.28 | ~86 |
 | new loop, short review brief (#1804) | 19.4 min | $2.57 | 392 |
-| new loop, merge timing and `Touches:` (#1805) | 10.3 min¹ | $2.25 | 293 |
+| new loop, merge timing and `Touches:` (#1805) | 13.4 min¹ | $2.27 | 309 |
 
-¹ loop-7, without 11.6 min waiting for the reset of the GitHub quota (21.9 min measured, see RESULTS.md).
+¹ loop-8, without 3.8 min waiting for the reset of a GitHub quota (17.2 min measured, see RESULTS.md).
 
 Feature [skills#1806](https://github.com/GravionLabs/skills/issues/1806) makes the new loop cheaper (#1804: short review brief) and faster (#1805: merge on one green read, no conflicts from overlapping issues). Details and further runs: [RESULTS.md](RESULTS.md).
 
