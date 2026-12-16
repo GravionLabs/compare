@@ -49,8 +49,12 @@ collect)
   for d in "$HOME/.claude/projects/$enc"*; do
     [[ -d "$d" ]] && cp -r "$d" "$run/transcripts/"
   done
+  # state of the loops (results, verdicts, logs of the old loop)
+  state="${XDG_STATE_HOME:-$HOME/.local/state}/gravionlabs/deliver/$repo"
+  [[ -d "$state" ]] && { mkdir -p "$run/state"; cp -r "$state/." "$run/state/"; }
   # restore the machine config
   if [[ -f "$run/deliver.json.before" ]]; then cp "$run/deliver.json.before" "$cfg"; fi
+  "$(dirname "$0")/cost" "$run" > "$run/cost.json" || echo "cost: failed" >&2
   echo "collected into $run: $(ls "$run/transcripts" | wc -l) transcript folders, $(ls "$run/events" 2>/dev/null | wc -l) event files"
   ;;
 *) echo "usage: run-one prepare|collect <way> <n>" >&2; exit 64 ;;

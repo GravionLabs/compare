@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# cost <run-dir>: tokens and API-price cost of all transcripts of one run, per model
+# prices USD/MTok (platform.claude.com pricing, 2026-12-16): input, 5m write, 1h write, cache read, output
+set -euo pipefail
+dir="$1"
+find "$dir/transcripts" -name '*.jsonl' -print0 | xargs -0 cat | jq -c 'select(.type=="assistant" and .message.usage)|{id:.message.id,m:.message.model,u:.message.usage}' 2>/dev/null | jq -s '
+def p(m): if (m|test("opus")) then {i:4,w5:5,w1:8,r:0.2,o:20} elif (m|test("sonnet")) then {i:2,w5:2.5,w1:4,r:0.1,o:10} else {i:0.1,w5:0.125,w1:0.2,r:0.01,o:0.5} end;
+unique_by(.id)|map(. as $x|p($x.m) as $p|($x.u.cache_creation.ephemeral_1h_input_tokens//0) as $w1|(($x.u.cache_creation_input_tokens//0)-$w1) as $w5|{m:$x.m,in:$x.u.input_tokens,cw:($x.u.cache_creation_input_tokens//0),cr:($x.u.cache_read_input_tokens//0),out:$x.u.output_tokens,usd:(($x.u.input_tokens*$p.i+$w5*$p.w5+$w1*$p.w1+($x.u.cache_read_input_tokens//0)*$p.r+$x.u.output_tokens*$p.o)/1e6)})
+|group_by(.m)|map({model:.[0].m,messages:length,input:(map(.in)|add),cache_write:(map(.cw)|add),cache_read:(map(.cr)|add),output:(map(.out)|add),usd:(map(.usd)|add)})|{models:.,usd:(map(.usd)|add)}'
