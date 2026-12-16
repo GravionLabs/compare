@@ -5,3 +5,7 @@ import { greet } from '../src/greet.mjs';
 test('greets by name', () => {
   assert.equal(greet('Ada'), 'Hello, Ada!');
 });
+
+test('greets with a chosen greeting', () => {
+  assert.equal(greet('Ada', 'Hi'), 'Hi, Ada!');
+});
