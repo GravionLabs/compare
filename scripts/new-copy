@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Creates the fresh public copy of one comparison run (GravionLabs/skills#1786):
-#   new-copy <way> <n>      way: loop | lead | old | test
+#   new-copy <way> <n>      way: loop | lead | old | test | video-loop | video-lead
 # Repository GravionLabs/compare-<way>-<n> from the start commit (../start-commit), branches main and release/next,
 # labels, a ruleset on release/next, the Feature #1 with the six PBIs #2-#7 and their ready marks, and the run folder.
 set -euo pipefail
 way="${1:?usage: new-copy <loop|lead|old|test> <n>}"; n="${2:?usage: new-copy <way> <n>}"
-[[ "$way" =~ ^(loop|lead|old|test)$ ]] || { echo "way must be loop, lead, old or test" >&2; exit 64; }
+[[ "$way" =~ ^(loop|lead|old|test|video-loop|video-lead)$ ]] || { echo "way must be loop, lead, old, test, video-loop or video-lead" >&2; exit 64; }
 [[ "$n" =~ ^[0-9]+$ ]] || { echo "n must be a number" >&2; exit 64; }
 
 C="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

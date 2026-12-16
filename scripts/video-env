@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# video-env setup|teardown: a separate HOME for a second poimen on Xvfb :97 (GravionLabs/skills#1790).
+# The owner's login is used (decision of the owner): Claude Code credentials as a symlink (a refresh stays shared),
+# a gh hosts.yml with the token of the active account, the global skills, the GitHub App config.
+# teardown deletes the whole folder, the copied token included.
+set -euo pipefail
+R="${R:-$HOME/pv}"
+case "${1:?setup|teardown}" in
+setup)
+  [[ -e "$R" ]] && { echo "$R exists" >&2; exit 1; }
+  mkdir -p "$R"/{home,run,state,config,data,cache}; chmod 700 "$R" "$R"/*
+  H="$R/home"
+  mkdir -p "$H/.claude" "$H/.agents" "$H/.local/bin" "$R/config/gh" "$R/config/gravionlabs" "$R/config/poimen"
+  ln -s "$HOME/.claude/.credentials.json" "$H/.claude/.credentials.json"
+  cp -rL "$HOME/.claude/skills" "$H/.claude/skills"
+  cp -rL "$HOME/.agents/skills" "$H/.agents/skills"
+  jq '{model, env:(.env // {})}' "$HOME/.claude/settings.json" > "$H/.claude/settings.json"
+  jq --arg a "$HOME/compare/video-loop-1" --arg b "$HOME/compare/video-lead-1" \
+    '{hasCompletedOnboarding:true, lastOnboardingVersion, theme, oauthAccount,
+      projects:{($a):{hasTrustDialogAccepted:true},($b):{hasTrustDialogAccepted:true}}}' "$HOME/.claude.json" > "$H/.claude.json"
+  chmod 600 "$H/.claude.json"
+  ln -s "$(readlink -f "$(command -v claude)")" "$H/.local/bin/claude"
+  ln -s "$HOME/.local/bin/deliver-loop" "$H/.local/bin/deliver-loop"
+  printf '[user]\n\tname = GravionLabs compare\n\temail = compare@users.noreply.github.com\n' > "$H/.gitconfig"
+  user=$(gh api user --jq .login)
+  ( umask 077; printf 'github.com:\n    git_protocol: https\n    users:\n        %s:\n    user: %s\n    oauth_token: %s\n' "$user" "$user" "$(gh auth token)" > "$R/config/gh/hosts.yml" )
+  printf '[credential "https://github.com"]\n\thelper = !gh auth git-credential\n' >> "$H/.gitconfig"
+  cp "$HOME/.config/gravionlabs/deliver-app.pem" "$R/config/gravionlabs/"; chmod 600 "$R/config/gravionlabs/deliver-app.pem"
+  echo '{"app":{"appId":"6080927","keyFile":"'"$R"'/config/gravionlabs/deliver-app.pem"},"sessions":1}' > "$R/config/gravionlabs/deliver.json"
+  jq '{agents, theme, colorSchema}' "$HOME/.config/poimen/config.json" > "$R/config/poimen/config.json"
+  echo "ready: $R"
+  ;;
+teardown)
+  rm -rf "$R"; echo "removed $R" ;;
+esac

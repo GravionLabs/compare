@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# iso <command..>: run a command in the separate HOME of video-env (env.sh of the owner, plus claude, node and pwsh on PATH)
+R="${R:-$HOME/pv}"
+NODE_BIN="$(dirname "$(readlink -f "$(command -v node)")")"
+exec env -i HOME=$R/home USER=demo LOGNAME=demo SHELL=/bin/bash LANG=C.UTF-8 TERM=xterm-256color \
+  PATH=$R/home/.local/bin:$NODE_BIN:/usr/local/bin:/usr/bin:/bin XDG_RUNTIME_DIR=$R/run XDG_STATE_HOME=$R/state \
+  POIMEN_STATE_DIR=$R/state/poimen XDG_CONFIG_HOME=$R/config XDG_DATA_HOME=$R/data XDG_CACHE_HOME=$R/cache \
+  DISPLAY=:97 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 "$@"
