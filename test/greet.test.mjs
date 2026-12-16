@@ -9,3 +9,7 @@ test('greets by name', () => {
 test('trims whitespace around the name', () => {
   assert.equal(greet('  Ada '), 'Hello, Ada!');
 });
+
+test('greets with the given greeting', () => {
+  assert.equal(greet('Ada', 'Hi'), 'Hi, Ada!');
+});
