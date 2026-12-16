@@ -1,6 +1,6 @@
 # Results
 
-Six PBIs (#2–#7, see README.md) delivered on a fresh copy per run, one session at a time (`sessions: 1`).
+Six PBIs (#2–#7, see RUN.md) delivered on a fresh copy per run, one session at a time (`sessions: 1`).
 Cost at API prices from the transcripts (`scripts/cost`, `runs/<run>/cost.json`); time from `started-at` to `ended-at`;
 GitHub calls from `gh.log` (the lead: counted in its transcripts).
 

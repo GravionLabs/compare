@@ -123,7 +123,7 @@ After the evaluation and the recordings the copies `GravionLabs/compare-*` are a
 ```
 ~/gravionlabs-compare/
   PROCEDURE.md        this summary
-  README.md           steps of one run (#1786)
+  RUN.md              steps of one run (#1786)
   start-commit        start commit of delivery-sandbox
   lead-brief.md       brief of the lead, same in every run (#1787)
   issues/             Feature #1 and the six PBIs #2-#7, labels.tsv
