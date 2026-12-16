@@ -5,3 +5,15 @@ import { greet } from '../src/greet.mjs';
 test('greets by name', () => {
   assert.equal(greet('Ada'), 'Hello, Ada!');
 });
+
+test('trims whitespace around the name', () => {
+  assert.equal(greet('  Ada '), 'Hello, Ada!');
+});
+
+test('greets a whitespace-only name as empty', () => {
+  assert.equal(greet('   '), 'Hello, !');
+});
+
+test('throws on a missing name', () => {
+  assert.throws(() => greet(), TypeError);
+});
