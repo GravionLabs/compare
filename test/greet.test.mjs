@@ -17,3 +17,7 @@ test('a whitespace-only name becomes empty', () => {
 test('a missing name is interpolated as before', () => {
   assert.equal(greet(undefined), 'Hello, undefined!');
 });
+
+test('greets with the given greeting', () => {
+  assert.equal(greet('Ada', 'Hi'), 'Hi, Ada!');
+});
