@@ -1,0 +1,5 @@
+# raw data of the runs: transcripts and gh logs can hold tokens, mail addresses and account names (#1787)
+runs/
+# scratch and the local git repository of the start commit (the commit is in every copy; see start-commit)
+work/
+start/

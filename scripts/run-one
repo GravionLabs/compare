@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# One run of the comparison (GravionLabs/skills#1786, #1787, #1794):
+#   run-one prepare <way> <n>   check the copy, clone it, sessions: 1, print the environment of the run
+#   run-one collect <way> <n>   copy transcripts and pull requests into the run folder, restore the machine config
+set -euo pipefail
+cmd="${1:?usage: run-one prepare|collect <way> <n>}"; way="${2:?way}"; n="${3:?n}"
+C="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repo="GravionLabs/compare-$way-$n"
+run="$C/runs/$way-$n"
+clone="$HOME/compare/$way-$n"
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/gravionlabs/deliver.json"
+GH="$(PATH="$(echo "$PATH" | tr ':' '\n' | grep -vx "$C/scripts" | paste -sd:)" command -v gh)"
+mkdir -p "$run"
+
+case "$cmd" in
+prepare)
+  "$GH" repo view "$repo" >/dev/null || { echo "no copy $repo: run new-copy $way $n" >&2; exit 1; }
+  runs=$("$GH" api "repos/$repo/actions/runs" --jq .total_count)
+  if (( runs == 0 )); then
+    echo "no CI run in $repo yet: enable Actions on https://github.com/$repo/actions, then push once" >&2; exit 1
+  fi
+  remaining=$("$GH" api rate_limit --jq .resources.core.remaining)
+  (( remaining >= 2000 )) || echo "warning: only $remaining GitHub REST calls left" >&2
+  [[ -d "$clone/.git" ]] || git clone -q "https://github.com/$repo.git" "$clone"
+  git -C "$clone" fetch -q origin && git -C "$clone" checkout -q release/next 2>/dev/null || git -C "$clone" checkout -q -b release/next origin/release/next
+  # sessions: 1 for the run; the old config is kept and restored by collect
+  mkdir -p "$(dirname "$cfg")"
+  [[ -f "$run/deliver.json.before" ]] || cp "$cfg" "$run/deliver.json.before" 2>/dev/null || echo '{}' >"$run/deliver.json.before"
+  node -e 'const fs=require("fs");const f=process.argv[1];const c=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,"utf8")):{};c.sessions=1;fs.writeFileSync(f,JSON.stringify(c,null,2)+"\n")' "$cfg"
+  mkdir -p "$run/events"
+  date -u +%Y-%m-%dT%H:%M:%SZ >"$run/prepared-at"
+  cat <<ENV
+# environment of run $way-$n (work in $clone):
+export COMPARE_RUN=$way-$n
+export AGENT_EVENTS_DIR=$run/events
+export PATH="$C/scripts:\$PATH"
+cd $clone
+ENV
+  ;;
+collect)
+  date -u +%Y-%m-%dT%H:%M:%SZ >"$run/collected-at"
+  "$GH" pr list -R "$repo" --state all --limit 100 \
+    --json number,title,headRefName,baseRefName,createdAt,mergedAt,closedAt,state,author,statusCheckRollup,reviews,comments >"$run/prs.json"
+  "$GH" issue list -R "$repo" --state all --limit 100 \
+    --json number,title,state,createdAt,closedAt,labels,comments >"$run/issues.json"
+  # transcripts: every Claude Code project folder of the clone and of its worktrees
+  enc="$(echo "$clone" | sed 's|[/.]|-|g')"
+  mkdir -p "$run/transcripts"
+  for d in "$HOME/.claude/projects/$enc"*; do
+    [[ -d "$d" ]] && cp -r "$d" "$run/transcripts/"
+  done
+  # restore the machine config
+  if [[ -f "$run/deliver.json.before" ]]; then cp "$run/deliver.json.before" "$cfg"; fi
+  echo "collected into $run: $(ls "$run/transcripts" | wc -l) transcript folders, $(ls "$run/events" 2>/dev/null | wc -l) event files"
+  ;;
+*) echo "usage: run-one prepare|collect <way> <n>" >&2; exit 64 ;;
+esac

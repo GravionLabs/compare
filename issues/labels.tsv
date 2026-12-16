@@ -1,0 +1,4 @@
+feature	5319e7	A Feature
+pbi	0e8a16	A product backlog item
+ready	0e8a16	Refined and accepted by the owner
+compare:red-once	fbca04	CI check red-once is red at the first run of the pull request

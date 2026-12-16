@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# gh wrapper of the comparison runs (GravionLabs/skills#1786). Put its folder first in PATH:
+#   export COMPARE_RUN=<way>-<n>; export PATH="$HOME/gravionlabs-compare/scripts:$PATH"
+# Logs time, duration, exit code and arguments of every call to runs/$COMPARE_RUN/gh.log, then runs the real gh.
+# Never logs the environment, stdin or an answer body; arguments that look like secrets are redacted, long ones cut.
+self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+real=""
+IFS=: read -ra dirs <<<"$PATH"
+for d in "${dirs[@]}"; do
+  [[ -z "$d" || "$(cd "$d" 2>/dev/null && pwd)" == "$self_dir" ]] && continue
+  if [[ -x "$d/gh" ]]; then real="$d/gh"; break; fi
+done
+[[ -n "$real" ]] || { echo "gh wrapper: no real gh found in PATH" >&2; exit 127; }
+
+log="${COMPARE_GH_LOG:-}"
+if [[ -z "$log" && -n "${COMPARE_RUN:-}" ]]; then log="$HOME/gravionlabs-compare/runs/$COMPARE_RUN/gh.log"; fi
+
+start_ms=$(date +%s%3N)
+"$real" "$@"
+rc=$?
+if [[ -n "$log" ]]; then
+  mkdir -p "$(dirname "$log")"
+  args=()
+  for a in "$@"; do
+    if [[ "$a" =~ (gh[pousr]_[A-Za-z0-9_]{10,}|github_pat_[A-Za-z0-9_]+|[Aa]uthorization:|[Bb]earer[[:space:]]|[Tt]oken[[:space:]=:]) ]]; then
+      a="[redacted]"
+    elif (( ${#a} > 120 )); then
+      a="${a:0:120}…[${#a} chars]"
+    fi
+    a="${a//$'\n'/\\n}"; a="${a//$'\t'/\\t}"
+    args+=("$a")
+  done
+  end_ms=$(date +%s%3N)
+  printf '%s\t%sms\trc=%s\tpid=%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)" "$((end_ms - start_ms))" "$rc" "$PPID" "${args[*]}" >>"$log"
+fi
+exit $rc

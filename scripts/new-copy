@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Creates the fresh public copy of one comparison run (GravionLabs/skills#1786):
+#   new-copy <way> <n>      way: loop | lead | old | test
+# Repository GravionLabs/compare-<way>-<n> from the start commit (../start-commit), branches main and release/next,
+# labels, a ruleset on release/next, the Feature #1 with the six PBIs #2-#7 and their ready marks, and the run folder.
+set -euo pipefail
+way="${1:?usage: new-copy <loop|lead|old|test> <n>}"; n="${2:?usage: new-copy <way> <n>}"
+[[ "$way" =~ ^(loop|lead|old|test)$ ]] || { echo "way must be loop, lead, old or test" >&2; exit 64; }
+[[ "$n" =~ ^[0-9]+$ ]] || { echo "n must be a number" >&2; exit 64; }
+
+C="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+owner=GravionLabs
+repo="$owner/compare-$way-$n"
+start="$(cat "$C/start-commit")"
+readymark="${READY_MARK:-$HOME/.claude/skills/planner/scripts/ready-mark.mts}"
+run="$C/runs/$way-$n"
+# the real gh, never the logging wrapper: the setup is not part of the run
+GH="$(PATH="$(echo "$PATH" | tr ':' '\n' | grep -vx "$C/scripts" | paste -sd:)" command -v gh)"
+
+if "$GH" repo view "$repo" >/dev/null 2>&1; then echo "$repo exists already" >&2; exit 1; fi
+remaining=$("$GH" api rate_limit --jq .resources.core.remaining)
+(( remaining > 300 )) || { echo "only $remaining GitHub REST calls left; wait for the reset" >&2; exit 1; }
+
+echo "create $repo (public)"
+"$GH" repo create "$repo" --public --disable-wiki \
+  --description "Measured run $way-$n of the comparison GravionLabs/skills#1785 (throwaway)" >/dev/null
+"$GH" api -X PATCH "repos/$repo" -F allow_squash_merge=true -F allow_merge_commit=true -F allow_rebase_merge=true \
+  -F delete_branch_on_merge=false -F has_projects=false >/dev/null
+
+echo "push start commit ${start:0:7} to main and release/next"
+git -C "$C/start" cat-file -e "$start^{commit}"
+git -C "$C/start" push -q "https://github.com/$repo.git" "$start:refs/heads/main" "$start:refs/heads/release/next"
+"$GH" api -X PATCH "repos/$repo" -f default_branch=main >/dev/null
+# GitHub may still hold back the workflows of a new copy until Actions is enabled on its Actions page (seen on
+# compare-test-1); enabling it by API is tried, a CI run is checked before the run starts (run-one).
+"$GH" api -X PUT "repos/$repo/actions/permissions" -F enabled=true -f allowed_actions=all >/dev/null
+
+echo "labels"
+while IFS=$'\t' read -r name color desc; do
+  [[ -z "$name" ]] && continue
+  "$GH" label create "$name" --repo "$repo" --color "$color" --description "$desc" --force >/dev/null
+done <"$C/issues/labels.tsv"
+
+echo "ruleset on release/next: pull request and green CI (test, red-once)"
+"$GH" api -X POST "repos/$repo/rulesets" --input - >/dev/null <<JSON
+{"name":"release/next","target":"branch","enforcement":"active",
+ "conditions":{"ref_name":{"include":["refs/heads/release/next"],"exclude":[]}},
+ "rules":[{"type":"deletion"},{"type":"non_fast_forward"},
+  {"type":"pull_request","parameters":{"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,
+    "require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":false}},
+  {"type":"required_status_checks","parameters":{"strict_required_status_checks_policy":false,
+    "required_status_checks":[{"context":"test"},{"context":"red-once"}]}}]}
+JSON
+
+echo "issues"
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+feature_id=""
+for f in "$C"/issues/[0-9]-*.md; do
+  title="$(sed -n 's/^title: //p' "$f" | head -1)"
+  labels="$(sed -n 's/^labels: //p' "$f" | head -1)"
+  sed '1,/^$/d' "$f" >"$tmp/body.md"
+  url="$("$GH" issue create --repo "$repo" --title "$title" --label "$labels" --body-file "$tmp/body.md")"
+  nr="${url##*/}"
+  want="${f##*/}"; want="${want%%-*}"
+  [[ "$nr" == "$want" ]] || { echo "issue $f got #$nr, expected #$want" >&2; exit 1; }
+  id="$("$GH" api "repos/$repo/issues/$nr" --jq .id)"
+  if [[ -z "$feature_id" ]]; then
+    feature_id=1
+  else
+    "$GH" api -X POST "repos/$repo/issues/1/sub_issues" -F sub_issue_id="$id" >/dev/null
+    node "$readymark" set "$nr" --repo "$repo" >/dev/null
+  fi
+  echo "  #$nr $title"
+done
+
+mkdir -p "$run"
+cat >"$run/README.md" <<MD
+# Run $way-$n
+
+- Repository: https://github.com/$repo
+- Start commit: $start
+- Copy created: $(date -u +%Y-%m-%dT%H:%M:%SZ)
+- Skills version: <fill in>
+- Models: <fill in>
+- Start of the run: <fill in>
+- End of the run: <fill in>
+- Notes and defects seen: <fill in>
+MD
+echo "done: https://github.com/$repo, run folder $run"
