@@ -8,6 +8,8 @@ C="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 repo="GravionLabs/compare-$way-$n"
 run="$C/runs/$way-$n"
 clone="$HOME/compare/$way-$n"
+# partition: the sessions run in the worktrees of the worker, below its repositories path (worker.yaml)
+pclone="${PARTITION_REPOS:-$HOME/.local/share/partition/repos}/$repo"
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/gravionlabs/deliver.json"
 GH="$(PATH="$(echo "$PATH" | tr ':' '\n' | grep -vx "$C/scripts" | paste -sd:)" command -v gh)"
 mkdir -p "$run"
@@ -49,6 +51,16 @@ collect)
   for d in "$HOME/.claude/projects/$enc"*; do
     [[ -d "$d" ]] && cp -r "$d" "$run/transcripts/"
   done
+  if [[ "$way" == partition ]]; then
+    penc="$(echo "$pclone" | sed 's|[/.]|-|g')"
+    for d in "$HOME/.claude/projects/$penc"*; do
+      [[ -d "$d" ]] && cp -r "$d" "$run/transcripts/"
+    done
+    # the event log of the dispatcher since prepare (Postgres of partition/deploy/compose.yaml)
+    since="$(cat "$run/prepared-at")"
+    docker exec "${PARTITION_DB_CONTAINER:-deploy-postgres-1}" psql -U partition -d partition -At -c \
+      "select row_to_json(e) from events e where created_at >= '$since' order by position" >"$run/events/partition.jsonl"
+  fi
   # state of the loops (results, verdicts, logs of the old loop)
   state="${XDG_STATE_HOME:-$HOME/.local/state}/gravionlabs/deliver/$repo"
   [[ -d "$state" ]] && { mkdir -p "$run/state"; cp -r "$state/." "$run/state/"; }
