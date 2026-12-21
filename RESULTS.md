@@ -39,3 +39,29 @@ Skills v6.36.1; workers Sonnet (tier fast), reviews Opus, the lead Opus.
   conflict, 7 reviews. The loop still waited 3.8 min: it saw 994 calls left with a reset at 18:35:57 UTC, while
   the login's core quota had 3,534 left (reset 19:14 UTC). The loop takes the quota from any answer's
   `x-ratelimit-*` headers; which answer reported 994 is still open.
+
+## partition: a dispatcher with one headless worker (GravionLabs/partition#32)
+
+The same six issues, delivered by partition (GravionLabs/partition, `release/next`): a dispatcher on ergon reads
+GitHub every minute, hands each session as a job to one headless worker (`claude -p`, one slot) and merges the
+approved head itself. Implement and fix by tier (Sonnet), review Opus, flow `default` v1, review on. The issues
+are taken by their label `ready` and ready mark (`accept_label: ready` for the copy). Runs on ergon, 2026-12-21.
+
+| run | partition | time (min) | cost | of it Opus | GitHub calls | conflicts | merged |
+| :-- | :-- | :-: | :-: | :-: | :-: | :-: | :-: |
+| partition-3 | `c636b77` | 9.4 for 5 (stopped) | $2.29 | $1.59 | 178¹ | 1 | 5/6 |
+| partition-4 | `2f70231`: early checks kept with review on (partition#84) | **6.2** | **$2.22** | $1.51 | 145¹ | 1 | 6/6 |
+| partition-5 | `2f70231` | **7.0** | **$2.31** | $1.62 | 144¹ | 1 | 6/6 |
+| partition-6 | `2f70231` | **7.1** | **$2.25** | $1.56 | 136¹ | 1 | 6/6 |
+
+¹ The `gh` calls of the worker sessions only. The dispatcher reads with the token of the GitHub App
+`gravionlabs-deliver`, which the wrapper does not log, so the number is not comparable with the loop's.
+
+- Median of partition-4 to -6: 7.0 min, $2.25. The new loop (loop-8): 13.4 min without the quota wait, $2.27.
+- partition-1 (broken setup) and partition-2 (stopped after 1 min, ergon under load) are not runs.
+- partition-3: #6 (`red-once`) was approved with green checks but waited for the 60 min checks timer: with review
+  on, a `checks.completed` that came before the implement result was dropped. Fixed in partition#84; stopped there.
+- partition-4 to -6: every issue one worker session, #7 one fix round for the conflict with #4: partition does not
+  hold back issues whose `Touches:` overlap, unlike the loop since #1805.
+- Collect of partition-5 and -6 ran minutes after the last merge (ssh from the Mac refused for a while); the data
+  is complete, `collected-at` is late.
